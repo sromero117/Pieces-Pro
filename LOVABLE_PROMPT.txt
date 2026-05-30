@@ -1,0 +1,651 @@
+================================================================================
+  PIÈCES PRO — UI REDESIGN BRIEF FOR LOVABLE
+  Full-stack Next.js 15 e-commerce app — spare parts for home appliances
+  Backend is 100% complete. Only the UI/UX needs to be rebuilt.
+================================================================================
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  1. PROJECT OVERVIEW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+PiècesPro is a French e-commerce website selling original spare parts for home
+appliances (washing machines, dishwashers, ovens, fridges…). The product catalog
+is powered by ASWO SAS EED, a German wholesale supplier, via a private XML API.
+
+The entire backend is already built and working:
+  - Product catalog: search, article detail pages, appliance finder, brands
+  - Cart: ASWO-backed + local cookie fallback
+  - Checkout: creates an Order in DB and submits it to ASWO
+  - Payments: Stripe PaymentIntent + webhook
+  - Emails: Resend (transactional)
+  - PDF invoices: @react-pdf/renderer
+  - Customer account: registration, login (jose JWT), orders history, profile
+  - Admin backoffice: orders, payments, API logs
+  - Database: PostgreSQL via Prisma (16 tables)
+
+YOUR TASK: redesign all UI/UX pages and components with a modern, clean, and
+professional look. The backend logic, API routes, auth system, and database must
+NOT be modified. Only replace/improve the visual layer.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  2. TECH STACK (DO NOT CHANGE)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  - Next.js 15 (App Router, server + client components)
+  - TypeScript 5.6
+  - Prisma 5 (PostgreSQL)
+  - next-auth v4 (admin auth)
+  - jose v5 (customer JWT auth, HS256, httpOnly cookie "pp_customer_session")
+  - Stripe (@stripe/react-stripe-js, @stripe/stripe-js)
+  - Resend (emails)
+  - @react-pdf/renderer v3 (PDF invoices)
+  - Zod (validation)
+  - bcryptjs (password hashing)
+
+Add for UI:
+  - Tailwind CSS v3
+  - shadcn/ui (for components: Button, Input, Card, Badge, Table, Dialog, etc.)
+  - lucide-react (icons — already used by shadcn)
+
+The project currently has NO CSS framework — all styles are inline React style
+objects. Your job is to replace these inline styles with Tailwind + shadcn/ui
+while keeping all the existing logic intact.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  3. BRAND IDENTITY & DESIGN SYSTEM
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Brand name: PiècesPro
+Tagline: "Pièces détachées électroménager d'origine"
+Supplier badge: "ASWO SAS EED"
+
+Color palette (keep these exact values in the design system):
+  Primary blue:      #1e3a8a  (Tailwind: blue-900)
+  Accent yellow:     #fbbf24  (Tailwind: amber-400)
+  Light blue nav:    #93c5fd  (Tailwind: blue-300)
+  Background:        #f8fafc  (Tailwind: slate-50)
+  Card border:       #e2e8f0  (Tailwind: slate-200)
+  Dark text:         #1e293b  (Tailwind: slate-800)
+  Muted text:        #94a3b8  (Tailwind: slate-400)
+  Footer bg:         #0f172a  (Tailwind: slate-950)
+
+Logo rendering (in JSX, keep exactly):
+  <span className="text-white font-black text-xl tracking-tight">
+    Pièces<span className="text-amber-400">Pro</span>
+  </span>
+  <span className="text-blue-300 text-xs block">Électroménager · ASWO EED</span>
+
+Design tone: professional, trustworthy, technical — NOT flashy or startup-like.
+Inspired by: ManoMano, iFixit, Amazon for spare parts. Clean whites, strong blues.
+
+Typography:
+  - Use Inter or system-ui as the base font (no Google Fonts required)
+  - Monospace (font-mono) for article references (artnr), order numbers, prices
+  - Headings: font-bold or font-extrabold, tight tracking
+
+Spacing: generous padding, cards with rounded-xl or rounded-2xl, subtle shadows.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  4. PAGES TO REDESIGN — PUBLIC ZONE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+All pages are in /app. Each page is either a server component or delegates to a
+client component in /components. Keep this pattern — do not merge them.
+
+── LAYOUT ──────────────────────────────────────────────────────────────────────
+
+  app/layout.tsx
+    Root layout. Wraps the app with <Providers>, <PublicHeader>, <main>, <PublicFooter>.
+    Add Tailwind body classes. Keep the existing structure.
+
+  components/layout/PublicHeader.tsx  [async server component]
+    Sticky header, blue-900 background.
+    Contains: Logo | SearchBar | Nav links | "Mon compte" or "Connexion" | CartIcon
+    On mobile: collapse nav into a hamburger menu.
+    "Mon compte" shows user avatar initial in amber circle + first name when logged in.
+    Test mode banner (red, full width, above header): "⚠ MODE TEST ASWO — ..."
+
+  components/layout/PublicFooter.tsx
+    Dark footer (slate-950). 4 columns: PiècesPro | Popular brands | Customer service | My account.
+    Bottom bar: copyright + "Secure payments via Stripe & PayPal".
+
+  components/layout/SearchBar.tsx  [client component]
+    Full-width search input with autocomplete dropdown.
+    Calls GET /api/aswo/suggest?q=... for suggestions.
+    Each suggestion shows: article number (monospace, muted) + label.
+    On submit: navigates to /recherche?q=...
+
+  components/layout/CartIcon.tsx  [client component]
+    Cart icon (ShoppingCart from lucide) in the header.
+    Shows a red badge with item count when cart is not empty.
+    Reads from cookie "pp_cart" (JSON: { items: { artnr, qty, price, label }[] }).
+    Links to /panier.
+
+── HOME PAGE ───────────────────────────────────────────────────────────────────
+
+  app/page.tsx → components/home/HomePageClient.tsx  [client component]
+
+  Design a rich, modern homepage with these sections:
+
+  1. Hero — Full-width, blue-900 gradient background.
+     Headline: "Pièces détachées d'origine, livrées rapidement"
+     Sub: "Plus de 500 000 références Bosch, Siemens, AEG, Whirlpool, Samsung…"
+     Centered search bar (large, prominent, with search icon button).
+     Trust badges below: ✓ Origine garantie | ✓ Livraison rapide | ✓ Paiement sécurisé
+
+  2. Popular brands grid — 6 brand cards (Bosch, Siemens, AEG, Whirlpool, Samsung, Miele).
+     Each card: logo placeholder / brand initial + brand name, links to /marques/[brand].
+     Clean white cards with hover lift effect.
+
+  3. Appliance type finder — Horizontal scrollable row of appliance type pills.
+     Icons: 🫧 Lave-linge, 🍽️ Lave-vaisselle, 🥶 Réfrigérateur, 🔥 Four, etc.
+     Each links to /appareils/[type].
+
+  4. How it works — 3-step horizontal layout:
+     1. Search your appliance or part number
+     2. Add to cart, pay securely
+     3. Receive original parts in 48h
+
+  5. SEO guides section (optional, only if guides.length > 0) — 2x2 card grid.
+     Receives `guides` prop from server: { slug, title, metaDescription }[].
+     Links to /guides/[slug].
+
+  6. Trust footer strip — "Powered by ASWO SAS EED — Official spare parts distributor"
+
+── SEARCH PAGE ─────────────────────────────────────────────────────────────────
+
+  app/recherche/page.tsx → components/search/SearchPageClient.tsx  [client component]
+
+  Left sidebar + main content layout (like an e-commerce search page).
+
+  Sidebar:
+    - Active filters display (clear button per filter)
+    - Category filter (from API response)
+    - Future: price range, brand filter
+
+  Main content:
+    - Search bar (pre-filled with current query)
+    - Results count: "X résultats pour « query »"
+    - Sort selector: Pertinence | Prix croissant | Prix décroissant
+    - Article cards grid (2 cols on tablet, 3-4 on desktop):
+        Each card:
+          - Article image (via /api/aswo/image?artnr=...) with fallback placeholder
+          - Article reference (monospace, muted, small)
+          - Label/title (truncated to 2 lines)
+          - Price TTC (bold, blue-900)
+          - "Ajouter au panier" button (amber/yellow accent, full width on card)
+          - Link to /piece/[artnr]
+    - Pagination: Previous / page numbers / Next
+    - Empty state: friendly illustration + "No results for this search"
+    - Loading state: skeleton cards
+
+── ARTICLE DETAIL PAGE ─────────────────────────────────────────────────────────
+
+  app/piece/[artnr]/page.tsx → components/product/ArticlePageClient.tsx  [client component]
+
+  Layout: left image + right details (like a product page on Amazon/ManoMano).
+
+  Left panel:
+    - Large article image (via /api/aswo/image proxy, NOT direct ASWO URL)
+    - Thumbnail strip if multiple images
+    - Fallback placeholder (wrench icon) if no image
+
+  Right panel:
+    - Article reference (monospace badge, gray background): "REF: 12345678"
+    - Title (H1, large bold)
+    - Price TTC (very large, bold, blue-900)
+    - Price HT below (small, muted): "soit X,XX € HT"
+    - Stock badge: green "En stock" or gray "Sur commande"
+    - Compatible appliances list (if available from API)
+    - Quantity selector (−/number/+) + "Ajouter au panier" button (large, amber)
+    - "Voir la facture" note: "Facture disponible dans votre espace client"
+    - Trust row: ✓ Pièce d'origine | ✓ Retours 30j | ✓ Expédition rapide
+
+  Bottom tabs:
+    - Description: article details from API
+    - Appareils compatibles: list of compatible appliance models
+    - Informations: weight, dimensions if available
+
+── APPLIANCES PAGE ─────────────────────────────────────────────────────────────
+
+  app/appareils/page.tsx → components/appliances/ApplianceSearchClient.tsx
+
+  Search page specifically for appliances (model numbers).
+  Big search input: "Entrez votre modèle d'appareil : ex. WM14N275FF"
+  Results: appliance cards with brand, model, type.
+  Each links to /appareils/[type]?model=... or directly to parts search.
+
+  app/appareils/[type]/page.tsx → components/appliances/ApplianceTypeClient.tsx
+
+  List of appliances for a type (e.g., "lave-linge").
+  Filter by brand. Grid of appliance cards.
+
+── BRANDS PAGE ─────────────────────────────────────────────────────────────────
+
+  app/marques/page.tsx → components/brands/BrandSearchClient.tsx
+
+  Brand directory. All brands as a searchable grid.
+  Large brand cards (logo placeholder + brand name).
+
+  app/marques/[brand]/page.tsx
+  Brand detail: hero with brand name, then search results filtered by brand.
+
+── CART PAGE ───────────────────────────────────────────────────────────────────
+
+  app/panier/page.tsx → components/cart/CartPageClient.tsx  [client component]
+
+  Classic cart layout:
+  Left (2/3): item list
+    Each row: image | ref + label | unit price | qty selector (−/+) | line total | remove
+  Right (1/3): order summary sticky card
+    Subtotal HT | TVA 20% | Total TTC (large bold)
+    "Commander" button (full width, blue-900, large)
+    Trust badges: secure payment, returns
+
+  Empty cart: centered, bag icon, "Votre panier est vide", CTA to /recherche.
+
+── CHECKOUT PAGE ───────────────────────────────────────────────────────────────
+
+  app/commande/page.tsx → components/checkout/CheckoutPageClient.tsx  [client component]
+
+  Multi-step checkout or single long form:
+  Step 1 — Delivery address form:
+    First name, last name, email, phone (optional),
+    address line 1, address line 2 (optional), postal code, city,
+    country (default FR).
+    Zod validation (already in API, show errors inline).
+
+  Step 2 — Payment (Stripe Elements):
+    Stripe card element via components/checkout/StripePaymentForm.tsx.
+    "Payer X,XX €" submit button.
+    Small print: "Paiement 100% sécurisé par Stripe. Nous ne stockons pas vos données bancaires."
+
+  Order summary panel (always visible on the right or above):
+    Items list (condensed), subtotal HT, TVA, total TTC.
+
+  The form calls POST /api/checkout/create.
+
+── ORDER CONFIRMATION PAGE ─────────────────────────────────────────────────────
+
+  app/commande/confirmation/[id]/page.tsx
+
+  Success page after checkout.
+  Big green checkmark animation or icon.
+  "Commande confirmée !" headline.
+  Order number (monospace, prominent).
+  ASWO order number if available.
+  Summary: items, address, total.
+  CTAs: "Télécharger la facture PDF" + "Voir mes commandes" + "Retour à l'accueil".
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  5. PAGES TO REDESIGN — CUSTOMER ACCOUNT (/compte)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+AUTH SYSTEM (DO NOT CHANGE):
+  - Customer JWT: jose HS256, cookie "pp_customer_session", 7 days
+  - Cookie is httpOnly, set/cleared by: POST /api/auth/customer/login
+                                        POST /api/auth/customer/logout
+                                        POST /api/auth/customer/register
+  - Session read server-side: getCustomerSession() from lib/auth/customerAuth.ts
+  - Middleware protects /compte/* routes automatically
+
+── CONNEXION PAGE ──────────────────────────────────────────────────────────────
+
+  app/connexion/page.tsx → components/account/ConnexionForm.tsx  [client component]
+
+  Centered card layout (max-w-md, mx-auto).
+  Email + password fields.
+  "Se connecter" button.
+  Links: "Pas encore de compte ? S'inscrire" | "Mot de passe oublié ?" (future)
+  Error: "Identifiants incorrects" (generic, anti-enumeration).
+  On success: redirect to callbackUrl (from query param) or /compte.
+  Calls POST /api/auth/customer/login → { token } → then router.refresh().
+
+── INSCRIPTION PAGE ────────────────────────────────────────────────────────────
+
+  app/inscription/page.tsx → components/account/InscriptionForm.tsx  [client component]
+
+  Centered card (max-w-md).
+  Fields: first name, last name, email, password (with show/hide toggle).
+  Password strength indicator (optional but nice).
+  "Créer mon compte" button.
+  Link: "Déjà un compte ? Se connecter"
+  Calls POST /api/auth/customer/register.
+  Handles EMAIL_ALREADY_EXISTS error inline.
+
+── ACCOUNT LAYOUT ──────────────────────────────────────────────────────────────
+
+  app/compte/layout.tsx
+  Sidebar + main content layout.
+
+  components/account/AccountSidebar.tsx  [client component]
+  Left sidebar navigation (collapsible on mobile):
+    - Avatar circle (initials in amber) + full name + email
+    - Nav items:
+        Dashboard     →  /compte
+        Mes commandes →  /compte/commandes
+        Mon profil    →  /compte/profil
+    - "Se déconnecter" button at bottom (calls POST /api/auth/customer/logout)
+    - Active item highlighted in blue-900.
+
+── ACCOUNT DASHBOARD ───────────────────────────────────────────────────────────
+
+  app/compte/page.tsx
+
+  Welcome message: "Bonjour, [firstName] 👋"
+  Stats row: total orders count | last order date
+  Recent orders table (last 5):
+    Columns: Order # | Date | Status badge | Total TTC | Actions (View | PDF)
+  Quick links: "Voir toutes mes commandes" | "Modifier mon profil"
+
+── ORDERS LIST PAGE ────────────────────────────────────────────────────────────
+
+  app/compte/commandes/page.tsx
+
+  Full orders history, paginated (20 per page).
+  Table or card list:
+    Order number (monospace) | Date | Status badge | Total TTC | "Voir" link
+  Status badges with colors:
+    DELIVERED → green | SHIPPED → blue | CANCELLED → red | others → gray
+  Pagination at bottom.
+  Empty state: "Vous n'avez pas encore passé de commande."
+
+── ORDER DETAIL PAGE ───────────────────────────────────────────────────────────
+
+  app/compte/commandes/[id]/page.tsx
+
+  Header: back link + order number (monospace large) + date + status badge + PDF button
+  ASWO reference box (if present): light blue info box.
+
+  Articles table:
+    Reference | Label | Qty | Unit price HT | Line total TTC
+    Footer rows: Total HT | TVA (%) | Total TTC (highlighted)
+
+  2-column grid below:
+    Left: Delivery address card
+    Right: Payment info card (status, amount, provider)
+
+  Timeline/tracking section (if events exist):
+    Vertical timeline of order events (filtered — no internal email events).
+    Each event: colored dot + type + message + date.
+
+  PDF download button: prominent, blue, with document icon.
+
+── PROFILE PAGE ────────────────────────────────────────────────────────────────
+
+  app/compte/profil/page.tsx → components/account/ProfilForm.tsx  [client component]
+
+  Email section (read-only, gray card): "Email: user@example.com — Non modifiable"
+  Editable form card:
+    First name + last name (side by side)
+    Phone (optional)
+    "Enregistrer" button
+    Success toast/banner: "✓ Profil mis à jour" (3s auto-dismiss)
+  Calls PATCH /api/account/profile.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  6. PAGES TO REDESIGN — ADMIN (/admin)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+ADMIN AUTH: NextAuth v4 (separate from customer auth). Cookie "pp_admin_session".
+Admin routes are protected by the existing middleware AND by getServerSession() in each page.
+DO NOT modify the auth logic.
+
+The admin UI should feel like a proper backoffice dashboard (think Vercel dashboard,
+Stripe dashboard, or shadcn/ui blocks dashboard examples).
+
+── ADMIN LAYOUT ────────────────────────────────────────────────────────────────
+
+  app/admin/layout.tsx
+  Sidebar + top header layout.
+
+  components/admin/AdminSidebar.tsx
+    Logo (small PiècesPro) + nav:
+      Dashboard   →  /admin
+      Commandes   →  /admin/orders
+      Paiements   →  /admin/payments
+      Logs API    →  /admin/api-logs
+    Bottom: admin email + "Se déconnecter"
+
+  components/admin/AdminHeader.tsx
+    Breadcrumb + page title + optional action buttons.
+
+── ADMIN LOGIN ─────────────────────────────────────────────────────────────────
+
+  app/admin/login/page.tsx
+  Clean centered login card (dark theme or light with blue accent).
+  "Admin PiècesPro" heading.
+  Email + password. NextAuth signIn("credentials").
+  Shows brute-force lock message if account is locked.
+
+── ADMIN DASHBOARD ─────────────────────────────────────────────────────────────
+
+  app/admin/page.tsx
+  KPI cards row: Total orders | Revenue (TTC) | Pending orders | Failed payments
+  Recent orders table (last 10):
+    Order # | Customer/email | Date | Status | Total | Actions
+  Quick stats: orders by status (mini bar or donut chart optional).
+
+── ADMIN ORDERS LIST ───────────────────────────────────────────────────────────
+
+  app/admin/orders/page.tsx
+  Full orders table with:
+    - Search by order number or email
+    - Filter by status (dropdown)
+    - Paginated table: Order # | Email | Date | Status badge | Total | ASWO ref | View
+  Bulk actions (future).
+
+── ADMIN ORDER DETAIL ──────────────────────────────────────────────────────────
+
+  app/admin/orders/[id]/page.tsx
+  Full order detail with all fields (same as customer view + admin-only fields):
+    - ASWO submit attempts counter
+    - Tracking info (editable in future)
+    - "Libérer commande ASWO" button (PRODUCTION_ONLY, shows warning in test mode)
+    - Payment intent ID (monospace, copyable)
+    - Full event log (including internal email events — admin sees everything)
+  Admin can see raw OrderEvent metadata.
+
+── ADMIN PAYMENTS ──────────────────────────────────────────────────────────────
+
+  app/admin/payments/page.tsx
+  Payments table: Order # | Provider | Amount | Status badge | Date | Stripe ref
+  Filter by status. Sort by date.
+
+── ADMIN API LOGS ──────────────────────────────────────────────────────────────
+
+  app/admin/api-logs/page.tsx
+  ASWO API call log table: timestamp | command | status | duration ms | IP
+  Color-coded: green (success) | red (error) | yellow (warning).
+  Filterable by command name and date range.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  7. OTHER PAGES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  app/a-propos/page.tsx
+    About page. Simple centered content layout.
+    Company info, ASWO partnership mention, guarantees.
+
+  app/contact/page.tsx
+    Contact form (name, email, subject, message) + company info card.
+    Form currently just renders — wire up to an email send if possible.
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  8. API ROUTES — DO NOT TOUCH
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+These routes are fully implemented. Do not modify them. Only call them from UI:
+
+  ASWO Product Catalog:
+    GET  /api/aswo/search?q=&page=&brand=&category=
+    GET  /api/aswo/suggest?q=
+    GET  /api/aswo/article/[artnr]
+    GET  /api/aswo/image?artnr=&type=thumb|full
+    GET  /api/aswo/categories
+    GET  /api/aswo/appliances/search?q=&brand=
+    GET  /api/aswo/appliances/[id]/articles
+    GET  /api/aswo/appliances/[id]/groups
+
+  Cart:
+    GET  /api/cart              → { items: [], total }
+    POST /api/cart/item         → { artnr, qty }  (add/update)
+    DELETE /api/cart/item       → { artnr }
+
+  Checkout:
+    POST /api/checkout/create   → { firstName, lastName, email, phone?, line1, line2?, postalCode, city, country }
+                                ← { orderId, orderNumber, aswoOrderNumber, isTest }
+
+  Payments:
+    POST /api/payments/stripe/create-intent  → { orderId }  ← { clientSecret }
+    POST /api/webhooks/stripe                (Stripe webhook, do not call manually)
+
+  Customer Auth:
+    POST /api/auth/customer/register  → { firstName, lastName, email, password }
+    POST /api/auth/customer/login     → { email, password }
+    POST /api/auth/customer/logout
+    GET  /api/auth/customer/me        ← { authenticated, customer }
+
+  Customer Account:
+    GET  /api/account/orders          ← paginated orders list
+    GET  /api/account/orders/[id]     ← full order with items, address, events
+    GET  /api/account/profile         ← { customer }
+    PATCH /api/account/profile        → { firstName, lastName, phone? }
+
+  PDF:
+    GET  /api/orders/[id]/invoice     ← application/pdf (auth required)
+
+  Admin:
+    POST /api/admin/orders/[id]/release-aswo  (PRODUCTION_ONLY, gated)
+
+  Misc:
+    GET  /api/health
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  9. STRICT CONSTRAINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. NEVER modify any file in: app/api/**, lib/**, prisma/**, middleware.ts
+2. NEVER change authentication logic (lib/auth/customerAuth.ts, lib/auth/authOptions.ts)
+3. NEVER change the cookie names: "pp_customer_session" (customer) or "pp_admin_session" (admin)
+4. Keep all "use client" / "use server" directives exactly as they are
+5. Keep `export const dynamic = "force-dynamic"` on all protected pages
+6. Images from ASWO must ALWAYS go through /api/aswo/image proxy — never expose ASWO direct URLs to the browser
+7. The test mode banner ("⚠ MODE TEST ASWO") must always be visible when ASWO_ENV !== "production"
+8. All monetary amounts are stored as integers (cents). Display them divided by 100 with toLocaleString("fr-FR", { style: "currency", currency: "EUR" })
+9. Next.js 15: params and searchParams are Promises — always `await params` before using them
+10. Keep all server components async where they already are (they call DB or auth)
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  10. UX DETAILS & MICRO-INTERACTIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+- Cart updates should be optimistic (update count badge immediately, rollback on error)
+- "Ajouter au panier" button: loading spinner while API call is in progress
+- Form submissions: disable button + show spinner while pending
+- Error messages: inline below the relevant field, red text, small icon
+- Success toasts: green, auto-dismiss after 3 seconds, bottom-right corner
+- Status badges: use colored pills (rounded-full, small text, fw-600):
+    DELIVERED   → bg-green-100  text-green-800
+    SHIPPED     → bg-blue-100   text-blue-800
+    PROCESSING  → bg-violet-100 text-violet-800
+    CANCELLED   → bg-red-100    text-red-800
+    REFUNDED    → bg-orange-100 text-orange-800
+    PAID        → bg-emerald-100 text-emerald-800
+    default     → bg-slate-100  text-slate-600
+- Skeleton loading states on all data-fetching client components
+- Mobile-first: all pages must be fully usable on a 375px screen
+- Sticky order summary on checkout (doesn't scroll away)
+- Search results: infinite scroll OR traditional pagination (your choice)
+- Article image lazy loading with blur placeholder
+
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  11. FILE STRUCTURE (for reference — do not change)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  app/
+    layout.tsx                          ← root layout
+    page.tsx                            ← home
+    connexion/page.tsx
+    inscription/page.tsx
+    compte/
+      layout.tsx                        ← account shell (sidebar + main)
+      page.tsx                          ← dashboard
+      commandes/page.tsx                ← orders list
+      commandes/[id]/page.tsx           ← order detail
+      profil/page.tsx
+    commande/
+      page.tsx                          ← checkout
+      confirmation/[id]/page.tsx
+    panier/page.tsx
+    recherche/page.tsx
+    piece/[artnr]/page.tsx
+    appareils/page.tsx
+    appareils/[type]/page.tsx
+    marques/page.tsx
+    marques/[brand]/page.tsx
+    a-propos/page.tsx
+    contact/page.tsx
+    admin/
+      layout.tsx
+      login/page.tsx
+      page.tsx                          ← dashboard
+      orders/page.tsx
+      orders/[id]/page.tsx
+      payments/page.tsx
+      api-logs/page.tsx
+    api/                                ← DO NOT TOUCH
+    providers.tsx                       ← client-side providers (SessionProvider, Stripe)
+
+  components/
+    layout/
+      PublicHeader.tsx                  ← async server component
+      PublicFooter.tsx
+      SearchBar.tsx                     ← client
+      CartIcon.tsx                      ← client
+    home/
+      HomePageClient.tsx                ← client
+    search/
+      SearchPageClient.tsx              ← client
+    product/
+      ArticlePageClient.tsx             ← client
+      ArticleImage.tsx                  ← client
+    appliances/
+      ApplianceSearchClient.tsx         ← client
+      ApplianceTypeClient.tsx           ← client
+    brands/
+      BrandSearchClient.tsx             ← client
+    cart/
+      CartPageClient.tsx                ← client
+    checkout/
+      CheckoutPageClient.tsx            ← client
+      StripePaymentForm.tsx             ← client (Stripe Elements)
+    account/
+      AccountSidebar.tsx                ← client
+      ConnexionForm.tsx                 ← client
+      InscriptionForm.tsx               ← client
+      ProfilForm.tsx                    ← client
+    admin/
+      AdminHeader.tsx
+      AdminSidebar.tsx
+      SignOutButton.tsx                 ← client
+
+  lib/                                  ← DO NOT TOUCH
+  prisma/                               ← DO NOT TOUCH
+  middleware.ts                         ← DO NOT TOUCH
+
+
+================================================================================
+  END OF BRIEF
+  Redesign the UI. Keep all logic. Make it look and feel premium.
+================================================================================
